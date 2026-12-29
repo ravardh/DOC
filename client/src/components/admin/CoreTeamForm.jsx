@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import axios from "../../config/api";
 import { FaUserPlus, FaTimes, FaCheck } from "react-icons/fa";
 import Cropper from "react-easy-crop";
@@ -40,36 +40,26 @@ async function getCroppedImg(imageSrc, pixelCrop) {
 }
 
 const CoreTeamForm = ({ member, onSuccess, onCancel }) => {
-  const [formData, setFormData] = useState({
-    name: "",
-    position: "",
-    linkedin: "",
-    instagram: "",
-    order: 0,
-  });
+  // Parent mounts this form fresh each time it opens, so initializing from `member` is enough.
+  const [formData, setFormData] = useState(() => ({
+    name: member?.name || "",
+    position: member?.position || "",
+    linkedin: member?.linkedin || "",
+    instagram: member?.instagram || "",
+    order: member?.order || 0,
+  }));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState(
+    () => member?.profilePhotoPath || ""
+  );
   const [showCropper, setShowCropper] = useState(false);
   const [imageToCrop, setImageToCrop] = useState(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
-  const [fileInputKey, setFileInputKey] = useState(Date.now());
-
-  useEffect(() => {
-    if (member) {
-      setFormData({
-        name: member.name || "",
-        position: member.position || "",
-        linkedin: member.linkedin || "",
-        instagram: member.instagram || "",
-        order: member.order || 0,
-      });
-      setPreviewUrl(member.profilePhotoPath || "");
-    }
-  }, [member]);
+  const [fileInputKey, setFileInputKey] = useState(() => Date.now());
 
   const handlePhotoChange = (e) => {
     //console.log('📸 File input changed');

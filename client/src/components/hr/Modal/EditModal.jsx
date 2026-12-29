@@ -1,29 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import axios from '../../../config/api';
 import { formatDateForInput, formatDateDDMMYYYY } from '../../../utils/date';
 
+// Parent mounts this modal only while open (keyed by item), so state initializes from props.
 const EditModal = ({
   showModal,
   selectedItem,
   onClose,
   onSuccess,
-  getFieldLabel,
-  shouldShowField,
   interestOptions
 }) => {
-  const [formData, setFormData] = useState(null);
+  const [formData, setFormData] = useState(selectedItem);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [remarkText, setRemarkText] = useState('');
-
-  useEffect(() => {
-    if (showModal && selectedItem) {
-      setFormData(selectedItem);
-      setError(null);
-      setRemarkText(''); // ensure remark field starts empty every open
-    }
-  }, [showModal, selectedItem]);
 
   if (!showModal || !selectedItem || !formData) return null;
 

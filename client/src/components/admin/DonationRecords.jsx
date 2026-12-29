@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 
 function DonationRecords() {
@@ -9,20 +9,20 @@ function DonationRecords() {
   const [selectedScreenshot, setSelectedScreenshot] = useState(null);
 
   useEffect(() => {
+    // Only runs on mount, where `loading` already starts as true.
+    const fetchDonations = async () => {
+      try {
+        const response = await axios.get("/api/public/donations");
+        setDonations(response.data);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchDonations();
   }, []);
-
-  const fetchDonations = async () => {
-    try {
-      setLoading(true);
-      const response = await axios.get("/api/public/donations");
-      setDonations(response.data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleStatusChange = async (id, newStatus) => {
     try {

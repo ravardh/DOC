@@ -114,11 +114,11 @@ const applicantSchema = new mongoose.Schema(
 );
 
 // Ensure interviewDate is set only if status is "interview"
-applicantSchema.pre("save", function (next) {
+// Mongoose 9 hooks don't receive next(); calling it threw on every save
+applicantSchema.pre("save", function () {
   if (this.interviewDate && this.status === "pending") {
     this.status = "interview";
   }
-  next();
 });
 
 const Applicant = mongoose.model("Applicant", applicantSchema);

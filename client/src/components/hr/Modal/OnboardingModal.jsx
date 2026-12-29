@@ -1,36 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import axios from '../../../config/api';
 import { formatDateForInput } from '../../../utils/date';
 
+// Parent mounts this modal only while open (keyed by applicant), so state initializes from props.
 const OnboardingModal = ({
   showModal,
   selectedApplicant,
   onClose,
   onSuccess
 }) => {
-  const [formData, setFormData] = useState({
-    assignedPosition: '',
-    assignedTeam: '',
-    interviewDate: '',
+  const [formData, setFormData] = useState(() => ({
+    assignedPosition: selectedApplicant?.assignedPosition || '',
+    assignedTeam: selectedApplicant?.assignedTeam || '',
+    interviewDate: selectedApplicant?.interviewDate || '',
     doj: '',
     dol: ''
-  });
+  }));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (showModal && selectedApplicant) {
-      setFormData({
-        assignedPosition: selectedApplicant.assignedPosition || '',
-        assignedTeam: selectedApplicant.assignedTeam || '',
-        interviewDate: selectedApplicant.interviewDate || '',
-        doj: '',
-        dol: ''
-      });
-      setError(null);
-    }
-  }, [showModal, selectedApplicant]);
 
   if (!showModal || !selectedApplicant) return null;
 
@@ -72,6 +60,7 @@ const OnboardingModal = ({
           </div>
         </div>
         <div className="p-6 overflow-y-auto flex-1">
+          {error && <p className="mb-4 text-red-500 text-sm">{error}</p>}
           <div className="grid grid-cols-2 gap-6">
             <div className="col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">

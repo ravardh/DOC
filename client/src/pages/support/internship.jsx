@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle } from "lucide-react";
 import axios from "../../config/api";
@@ -25,13 +25,15 @@ function Internship() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    if (Object.values(formData).some((value) => value === "" || value === false)) {
+    const { customDuration, agreeToTerms, ...payload } = formData;
+    if (payload.duration === "custom") payload.duration = (customDuration || "").trim();
+    if (!agreeToTerms || Object.values(payload).some((value) => value === "")) {
       toast.error("Please fill all required fields and accept terms.");
       setLoading(false);
       return;
     }
     try {
-      await axios.post("/api/hr/applicants/intern", formData);
+      await axios.post("/api/hr/applicants/intern", payload);
       toast.success("Application submitted successfully! We'll review your application and get back to you soon.");
       setFormData({ name: "", email: "", phone: "", gender: "", dob: "", course: "", college: "", interests: "", duration: "", availability: "", reference: "", agreeToTerms: false });
     } catch (error) {
@@ -104,9 +106,10 @@ function Internship() {
                 {formData.duration === "custom" && (
                 <input
                type="text"
-                name="duration"
-                value={formData.duration === "custom" ? formData.customDuration || "" : ""}
-                onChange={(e) => setFormData((prev) => ({ ...prev, customDuration: e.target.value, duration: e.target.value }))}
+                name="customDuration"
+                value={formData.customDuration || ""}
+                onChange={handleChange}
+                required
                 placeholder="Enter duration (e.g. 15 days, 1 month, 45 days)"
                  className="mt-1 px-5 w-full h-12 rounded-md shadow shadow-slate-500 focus:border-[#80CBC4] focus:ring focus:ring-[#80CBC4] focus:ring-opacity-50"
                 />

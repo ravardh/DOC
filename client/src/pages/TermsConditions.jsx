@@ -1,4 +1,3 @@
-import React from "react";
 import { motion } from "framer-motion";
 import { FileText, AlertCircle, Users, DollarSign, Scale } from "lucide-react";
 

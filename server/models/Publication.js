@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
 
+// Blocks javascript:/data: URLs that would execute when rendered as links
+const httpUrl = {
+  validator: (v) => !v || /^https?:\/\//i.test(v),
+  message: "URL must start with http:// or https://",
+};
+
 const publicationSchema = new mongoose.Schema(
   {
     title: {
@@ -18,10 +24,12 @@ const publicationSchema = new mongoose.Schema(
     fileUrl: {
       type: String,
       required: true,
+      validate: httpUrl,
     },
     flipbookUrl: {
       type: String,
-      default: ""
+      default: "",
+      validate: httpUrl,
     },
     coverImage: {
       type: String,

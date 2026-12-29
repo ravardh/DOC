@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { motion, useInView } from "framer-motion";
+import { useRef } from "react";
+import { motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/effect-fade";
@@ -14,7 +14,6 @@ import { useNavigate } from "react-router-dom";
 
 export default function ImageSliderWithCurtain() {
   const textRef = useRef(null);
-  const isInView = useInView(textRef, { triggerOnce: true, threshold: 0.2 });
   const navigate = useNavigate();
   return (
     <div className="flex flex-col md:flex-row min-h-[90vh] w-full py-3 md:py-10 gap-2 md:gap-4 max-w-7xl mx-auto">

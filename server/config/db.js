@@ -3,6 +3,9 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// Neutralise NoSQL operator injection (e.g. { "email": { "$ne": null } }) in query filters
+mongoose.set("sanitizeFilter", true);
+
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI);

@@ -1,18 +1,32 @@
 import User from "../models/User.js";
 import CoreTeam from "../models/CoreTeam.js";
 import Gallery from "../models/gallery.js";
-import cloudinary from "../config/cloudinary.js";
+import { uploadImage, destroyImage } from "../config/cloudinary.js";
 import Publication from "../models/Publication.js";
+
+const ROLES = ["admin", "hr", "team"];
 
 // User Management
 export const createUser = async (req, res) => {
   try {
-    const userExists = await User.findOne({ email: req.body.email });
+    const { email, password, role } = req.body ?? {};
+    if (!email || !password || !role) {
+      return res.status(400).json({ message: "Email, password and role are required" });
+    }
+    if (!ROLES.includes(role)) {
+      return res.status(400).json({ message: "Invalid role" });
+    }
+    if (String(password).length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters" });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const userExists = await User.findOne({ email: normalizedEmail });
     if (userExists) {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    const user = await User.create(req.body);
+    const user = await User.create({ email: normalizedEmail, password: String(password), role });
     res.status(201).json({
       _id: user._id,
       email: user.email,
@@ -34,19 +48,36 @@ export const getUsers = async (req, res) => {
 
 export const updateUser = async (req, res) => {
   try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      { $set: req.body },
-      { new: true }
-    ).select("-password");
-    res.json(user);
+    const user = await User.findById(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const { email, password, role } = req.body ?? {};
+    if (email) user.email = String(email).trim().toLowerCase();
+    if (role) {
+      if (!ROLES.includes(role)) return res.status(400).json({ message: "Invalid role" });
+      user.role = role;
+    }
+    if (password) {
+      if (String(password).length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters" });
+      }
+      // Set on the document so the pre-save hook hashes it
+      user.password = String(password);
+    }
+    await user.save();
+
+    res.json({ _id: user._id, email: user.email, role: user.role, createdAt: user.createdAt });
   } catch (error) {
+    if (error.code === 11000) return res.status(400).json({ message: "Email already in use" });
     res.status(500).json({ message: error.message });
   }
 };
 
 export const deleteUser = async (req, res) => {
   try {
+    if (req.params.id === req.user.id) {
+      return res.status(400).json({ message: "You cannot delete your own account" });
+    }
     await User.findByIdAndDelete(req.params.id);
     res.json({ message: "User deleted" });
   } catch (error) {
@@ -57,14 +88,7 @@ export const deleteUser = async (req, res) => {
 // Core Team Management
 export const addCoreTeamMember = async (req, res) => {
   try {
-    let profilePhotoPath = "";
-    if (req.file) {
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "core-team",
-        resource_type: "image",
-      });
-      profilePhotoPath = result.secure_url;
-    }
+    const profilePhotoPath = req.file ? await uploadImage(req.file, "core-team") : "";
 
     const { name, position, linkedin, instagram, order } = req.body;
 
@@ -81,6 +105,7 @@ export const addCoreTeamMember = async (req, res) => {
 
     res.status(201).json(coreTeam);
   } catch (error) {
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
     console.error("Error adding core team member:", error.message);
     res.status(500).json({ message: error.message });
   }
@@ -97,45 +122,29 @@ export const getCoreTeamMembers = async (req, res) => {
 
 export const updateCoreTeamMember = async (req, res) => {
   try {
-    let updateData = { ...req.body };
-
-    // Get the existing core team member to get the old photo URL
     const existingMember = await CoreTeam.findById(req.params.id);
+    if (!existingMember) {
+      return res.status(404).json({ message: "Core team member not found" });
+    }
+
+    const { name, position, linkedin, instagram, order, active } = req.body ?? {};
+    const updateData = { name, position, linkedin, instagram, active };
+    if (order !== undefined) updateData.order = parseInt(order) || existingMember.order;
+    Object.keys(updateData).forEach((k) => updateData[k] === undefined && delete updateData[k]);
 
     if (req.file) {
-      // Delete old photo if it exists
-      if (existingMember.profilePhotoPath) {
-        const imgId = existingMember.profilePhotoPath
-          .split("/upload/")[1]
-          .split("/");
-        const publicId =
-          imgId[1] + "/" + imgId[2] + "/" + imgId[3].split(".")[0];
-        //surround with try catch block
-        try {
-          if (publicId) {
-            const res = await cloudinary.uploader.destroy(publicId);
-            console.log("Image deleted successfully:", res);
-          }
-        } catch (error) {
-          console.error("Error deleting image:", error);
-        }
-      }
-
-      // Upload new photo
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "core-team",
-        resource_type: "image",
-      });
-      updateData.profilePhotoPath = result.secure_url;
+      updateData.profilePhotoPath = await uploadImage(req.file, "core-team");
+      await destroyImage(existingMember.profilePhotoPath);
     }
 
     const coreTeam = await CoreTeam.findByIdAndUpdate(
       req.params.id,
       { $set: updateData },
-      { new: true }
+      { new: true, runValidators: true }
     );
     res.json(coreTeam);
   } catch (error) {
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
     res.status(500).json({ message: error.message });
   }
 };
@@ -152,14 +161,10 @@ export const deleteCoreTeamMember = async (req, res) => {
 // Gallery Management
 export const addGalleryPicture = async (req, res) => {
   try {
-    let imageUrl = "";
-    if (req.file) {
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "gallery",
-        resource_type: "image",
-      });
-      imageUrl = result.secure_url;
+    if (!req.file) {
+      return res.status(400).json({ message: "Image file is required" });
     }
+    const imageUrl = await uploadImage(req.file, "gallery");
 
     const newGalleryImage = await Gallery.create({
       title: req.body.title,
@@ -181,21 +186,7 @@ export const deleteGalleryPicture = async (req, res) => {
     if (!image) {
       return res.status(404).json({ message: "Image not found" });
     }
-    console.log("Image to delete:", image.imageUrl);
-    if (image.imageUrl) {
-      const imgId = image.imageUrl.split("/upload/")[1].split("/");
-      console.log("Image ID parts:", imgId);
-      const publicId = imgId[0] + "/" + imgId[1] + "/" + imgId[2].split(".")[0];
-      console.log("Public ID for deletion:", publicId);
-      try {
-        if (publicId) {
-          const result = await cloudinary.uploader.destroy(publicId);
-          console.log("Image deleted successfully:", result);
-        }
-      } catch (error) {
-        console.error("Error deleting image from Cloudinary:", error);
-      }
-    }
+    await destroyImage(image.imageUrl);
 
     await Gallery.findByIdAndDelete(req.params.id);
     res.json({ message: "Image deleted successfully" });
@@ -230,17 +221,7 @@ export const createPublication = async (req, res) => {
       return res.status(400).json({ message: "File URL is required" });
     }
 
-
-    console.log("Received file:", req.file);
-    console.log("Request body:", req.body);
-
-    // Upload cover image to Cloudinary
-    const coverImageResult = await cloudinary.uploader.upload(req.file.path, {
-      folder: "publications/covers",
-      resource_type: "image",
-    });
-
-    console.log("Cloudinary upload result:", coverImageResult);
+    const coverImage = await uploadImage(req.file, "publications/covers");
 
     // Create new publication
     const publication = await Publication.create({
@@ -250,12 +231,13 @@ export const createPublication = async (req, res) => {
       publishDate,
       fileUrl,
       flipbookUrl:flipbookUrl || "",
-      coverImage: coverImageResult.secure_url,
+      coverImage,
       isActive: true,
     });
 
     res.status(201).json(publication);
   } catch (error) {
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
     console.error("Error creating publication:", error);
     res
       .status(500)
@@ -280,11 +262,7 @@ export const deletePublication = async (req, res) => {
       return res.status(404).json({ message: "Publication not found" });
     }
 
-    // Delete files from Cloudinary
-    if (publication.coverImage) {
-      const publicId = publication.coverImage.split("/").pop().split(".")[0];
-      await cloudinary.uploader.destroy(publicId);
-    }
+    await destroyImage(publication.coverImage);
 
     // Use findByIdAndDelete instead of remove()
     await Publication.findByIdAndDelete(req.params.id);

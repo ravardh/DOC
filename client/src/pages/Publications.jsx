@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../config/api";
 import { motion } from "framer-motion";
 import { Book, FileText, Calendar, Download, X } from "lucide-react";
@@ -11,20 +11,20 @@ function Publications() {
   const [selectedYear, setSelectedYear] = useState("all"); // For newsletter year filtering
 
   useEffect(() => {
+    const fetchPublications = async () => {
+      try {
+        const response = await axios.get("/api/public/publications");
+        setPublications(response.data);
+        //console.log(response.data)
+      } catch (error) {
+        console.error("Error fetching publications:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchPublications();
   }, []);
-
-  const fetchPublications = async () => {
-    try {
-      const response = await axios.get("/api/public/publications");
-      setPublications(response.data);
-      //console.log(response.data)
-    } catch (error) {
-      console.error("Error fetching publications:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handlePublicationClick = (publication) => {
     setSelectedPublication(publication);
@@ -35,7 +35,7 @@ function Publications() {
   };
 
   const handleDownload = (url) => {
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   // Filter publications by type
@@ -51,17 +51,16 @@ function Publications() {
     return years;
   }, []).sort((a, b) => b - a); // Sort in descending order (newest first)
 
-  // Set default year to first year when data loads
-  useEffect(() => {
-    if (newsletterYears.length > 0 && selectedYear === "all") {
-      setSelectedYear(newsletterYears[0].toString());
-    }
-  }, [newsletterYears, selectedYear]);
+  // "all" falls back to the newest year once data is available
+  const effectiveYear =
+    selectedYear === "all" && newsletterYears.length > 0
+      ? newsletterYears[0].toString()
+      : selectedYear;
 
   // Filter newsletters by selected year
-  const filteredNewsletters = selectedYear === "all" 
+  const filteredNewsletters = effectiveYear === "all" 
     ? newsletters 
-    : newsletters.filter(pub => new Date(pub.publishDate).getFullYear() === parseInt(selectedYear));
+    : newsletters.filter(pub => new Date(pub.publishDate).getFullYear() === parseInt(effectiveYear));
 
   if (loading) {
     return (
@@ -135,7 +134,7 @@ function Publications() {
                     index === 0 ? "rounded-l-lg" : ""
                   } ${
                     index === newsletterYears.length - 1 ? "rounded-r-lg" : ""
-                  } ${selectedYear === year.toString()
+                  } ${effectiveYear === year.toString()
                       ? "bg-blue-500 text-white border-blue-500"
                       : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
                     }`}
@@ -182,15 +181,15 @@ function Publications() {
               <div className="col-span-full text-center py-12">
                 <FileText className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                 <h3 className="text-xl font-medium text-gray-900 mb-2">
-                  {selectedYear === "all" 
+                  {effectiveYear === "all" 
                     ? "No newsletters available" 
-                    : `No newsletters available for ${selectedYear}`
+                    : `No newsletters available for ${effectiveYear}`
                   }
                 </h3>
                 <p className="text-gray-500">
-                  {selectedYear === "all" 
+                  {effectiveYear === "all" 
                     ? "Check back later for new newsletters."
-                    : `Try selecting a different year or check back later for ${selectedYear} newsletters.`
+                    : `Try selecting a different year or check back later for ${effectiveYear} newsletters.`
                   }
                 </p>
               </div>

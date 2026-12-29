@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Upload, Trash2 } from "lucide-react";
 import axios from '../../config/api';
@@ -15,10 +15,6 @@ const Gallery = () => {
   const [imageFile, setImageFile] = useState(null);
   const [addImageLoading, setAddImageLoading] = useState(false);
 
-  useEffect(() => {
-    fetchGalleryImages();
-  }, []);
-
   const fetchGalleryImages = async () => {
     try {
       const response = await axios.get("/api/admin/gallery");
@@ -31,6 +27,13 @@ const Gallery = () => {
         }`);
     }
   };
+
+  useEffect(() => {
+    const load = async () => {
+      await fetchGalleryImages();
+    };
+    load();
+  }, []);
 
   const handleAddImage = async (e) => {
     e.preventDefault();

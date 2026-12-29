@@ -11,6 +11,9 @@ const createTransporter = () => {
       user: process.env.EMAIL_USER,
       pass: process.env.EMAIL_PASS, // Use App Password for Gmail
     },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
   });
 };
 
@@ -243,10 +246,40 @@ const emailTemplates = {
       </div>
     `,
   }),
+
+  'birthday-wish': (data) => ({
+    subject: 'Happy Birthday from Drops of Change!',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #FF6F00;">Happy Birthday, ${data.name}!</h2>
+        <p>Everyone at Drops of Change wishes you a wonderful birthday and a great year ahead.</p>
+        <p>Thank you for being a part of our journey.</p>
+        <p style="margin-top: 20px;">Warm regards,<br/>Team Drops of Change</p>
+      </div>
+    `,
+  }),
 };
 
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const escapeData = (data) =>
+  Object.fromEntries(
+    Object.entries(data).map(([key, value]) => {
+      if (value == null || typeof value === 'number' || typeof value === 'boolean' || value instanceof Date) {
+        return [key, value];
+      }
+      return [key, Array.isArray(value) ? value.map(escapeHtml) : escapeHtml(value)];
+    })
+  );
+
 // Send email function
-export const sendNotificationEmail = async (type, data) => {
+export const sendNotificationEmail = async (type, data, { to } = {}) => {
   try {
     const transporter = createTransporter();
     const template = emailTemplates[type];
@@ -255,8 +288,8 @@ export const sendNotificationEmail = async (type, data) => {
       throw new Error(`Email template not found for type: ${type}`);
     }
 
-    const emailContent = template(data);
-    const recipients = ['hr.dropsofchange@gmail.com', 'dropsofchange4@gmail.com'];
+    const emailContent = template(escapeData(data));
+    const recipients = to || ['hr.dropsofchange@gmail.com', 'dropsofchange4@gmail.com'];
 
     const mailOptions = {
       from: process.env.EMAIL_USER,

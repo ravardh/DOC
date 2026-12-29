@@ -33,38 +33,19 @@ const announcementSchema = new mongoose.Schema(
 announcementSchema.index({ order: 1 });
 
 // Pre-save middleware to ensure order is an integer
-announcementSchema.pre('save', function(next) {
+announcementSchema.pre('save', function() {
   if (this.order) {
     this.order = Math.floor(Number(this.order));
     if (this.order < 1) this.order = 1;
   }
-  next();
 });
 
 // Pre-update middleware to ensure order is an integer
-announcementSchema.pre('findOneAndUpdate', function(next) {
+announcementSchema.pre('findOneAndUpdate', function() {
   const update = this.getUpdate();
   if (update.order) {
     update.order = Math.floor(Number(update.order));
     if (update.order < 1) update.order = 1;
-  }
-  next();
-});
-
-// Add error handling for validation
-announcementSchema.post('save', function(error, doc, next) {
-  if (error.name === 'ValidationError') {
-    next(new Error(Object.values(error.errors).map(err => err.message).join(', ')));
-  } else {
-    next(error);
-  }
-});
-
-announcementSchema.post('findOneAndUpdate', function(error, doc, next) {
-  if (error.name === 'ValidationError') {
-    next(new Error(Object.values(error.errors).map(err => err.message).join(', ')));
-  } else {
-    next(error);
   }
 });
 

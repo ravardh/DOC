@@ -1,6 +1,6 @@
 import Contact from "../models/Contact.js";
 import Donation from "../models/Donation.js";
-import cloudinary from "../config/cloudinary.js";
+import { uploadImage } from "../config/cloudinary.js";
 import AnnouncementModel from "../models/announcement.js";
 import mongoose from "mongoose";
 import Publication from "../models/Publication.js";
@@ -9,22 +9,27 @@ import { sendNotificationEmail } from "../utils/emailService.js";
 // Contact Form
 export const submitContact = async (req, res) => {
   try {
-    const contact = await Contact.create(req.body);
-    
-    // Send email notification
-    await sendNotificationEmail('contact', req.body);
-    
-    res.status(201).json(contact);
+    const { name, email, message } = req.body ?? {};
+    if (!name || !email || !message) {
+      return res.status(400).json({ message: "Name, email and message are required." });
+    }
+    const contact = await Contact.create({ name: String(name), email: String(email), message: String(message) });
+
+    sendNotificationEmail('contact', { name, email, message });
+
+    res.status(201).json({ message: "Message sent successfully.", id: contact._id });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
+    console.error("Contact submission error:", error);
+    res.status(500).json({ message: "Failed to send message. Please try again later." });
   }
 };
 
 // Contact Form
 export const getContact = async (req, res) => {
   try {
-    const donations = await Contact.find().sort({ date: -1 });
-    res.json(donations);
+    const contacts = await Contact.find().sort({ createdAt: -1 });
+    res.json(contacts);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -33,29 +38,42 @@ export const getContact = async (req, res) => {
 // Donations
 export const submitDonation = async (req, res) => {
   try {
-    let screenshotPath = "";
-    if (req.file) {
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: "donations",
-        resource_type: "image",
-      });
-      screenshotPath = result.secure_url;
+    const { name, email, amount, mode, utr } = req.body ?? {};
+    if (!name || !email || !amount || !mode || !utr) {
+      return res.status(400).json({ message: "Name, email, amount, payment mode and UTR are required." });
+    }
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({ message: "Please enter a valid donation amount." });
     }
 
-    const donationData = {
-      ...req.body,
+    const screenshotPath = req.file ? await uploadImage(req.file, "donations") : "";
+
+    // Whitelist fields so the public can't set receiptGenerated etc.
+    const donation = await Donation.create({
+      name: String(name),
+      email: String(email),
+      amount: numericAmount,
+      mode: String(mode),
+      utr: String(utr),
       screenshotPath,
       date: new Date(),
-    };
+    });
 
-    const donation = await Donation.create(donationData);
-    
-    // Send email notification
-    await sendNotificationEmail('donation', donationData);
-    
-    res.status(201).json(donation);
+    sendNotificationEmail('donation', {
+      donorName: donation.name,
+      email: donation.email,
+      amount: donation.amount,
+      paymentMethod: donation.mode,
+      transactionId: donation.utr,
+      screenshotPath,
+    });
+
+    res.status(201).json({ message: "Donation details submitted successfully.", id: donation._id });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
+    console.error("Donation submission error:", error);
+    res.status(500).json({ message: "Failed to submit donation details. Please try again later." });
   }
 };
 
@@ -75,7 +93,7 @@ export const updateDonationStatus = async (req, res) => {
 
     const donation = await Donation.findByIdAndUpdate(
       id,
-      { receiptGenerated },
+      { receiptGenerated: receiptGenerated === true || receiptGenerated === "true" },
       { new: true }
     );
 
@@ -96,8 +114,8 @@ export const newAnnouncement = async (req, res) => {
 
     // Validate and prepare data
     const announcementData = {
-      Title: Title?.trim(),
-      Announcement: Announcement?.trim(),
+      Title: typeof Title === "string" ? Title.trim() : "",
+      Announcement: typeof Announcement === "string" ? Announcement.trim() : "",
       order: parseInt(order) || 1,
     };
 
@@ -161,8 +179,8 @@ export const updateAnnouncement = async (req, res) => {
 
     // Validate and prepare update data
     const updateData = {
-      Title: Title?.trim(),
-      Announcement: Announcement?.trim(),
+      Title: typeof Title === "string" ? Title.trim() : "",
+      Announcement: typeof Announcement === "string" ? Announcement.trim() : "",
       order: parseInt(order) || existingAnnouncement.order,
     };
 
@@ -195,7 +213,7 @@ export const updateAnnouncement = async (req, res) => {
         .json({ message: "Failed to update announcement." });
     }
 
-    console.log("Successfully updated announcement:", updatedAnnouncement);
+    console.log("Successfully updated announcement:", updatedAnnouncement._id);
     res.status(200).json(updatedAnnouncement);
   } catch (error) {
     console.error("Update announcement error:", {
@@ -255,6 +273,9 @@ export const getPublicPublications = async (req, res) => {
 
 export const getPublicationById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: "Publication not found" });
+    }
     const publication = await Publication.findOne({
       _id: req.params.id,
       isActive: true,

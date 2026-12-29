@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 import { useNavigate } from "react-router-dom";
 import {
@@ -16,9 +16,7 @@ import CoreTeamForm from "../../components/admin/CoreTeamForm";
 import DonationRecords from "../../components/admin/DonationRecords";
 import Contacts from "../../components/admin/Contacts";
 import PublicationManager from "../../components/admin/PublicationManager";
-import { toast } from "react-hot-toast";
-import { motion } from "framer-motion";
-import { Trash2, Upload, Image as ImageIcon } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import Gallery from "../../components/admin/Gallery";
 
 const AdminDashboard = () => {
@@ -31,7 +29,7 @@ const AdminDashboard = () => {
   const [showUserModal, setShowUserModal] = useState(false);
   const [showCoreTeamModal, setShowCoreTeamModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [selectedCoreTeam, setSelectedCoreTeam] = useState(null);
+  const [selectedCoreTeam] = useState(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState(null);
   const [showUserForm, setShowUserForm] = useState(false);
@@ -39,18 +37,8 @@ const AdminDashboard = () => {
   const [selectedMember, setSelectedMember] = useState(null);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    if (!user || user.role !== "admin") {
-      navigate("/login");
-      return;
-    }
-    fetchData();
-  }, [navigate]);
-
-  const fetchData = async () => {
+  const loadData = async () => {
     try {
-      setLoading(true);
       const [usersRes, donationsRes, coreTeamRes] = await Promise.all([
         axios.get("/api/admin/users"),
         axios.get("/api/public/donations"),
@@ -68,6 +56,24 @@ const AdminDashboard = () => {
       setLoading(false);
     }
   };
+
+  const fetchData = () => {
+    setLoading(true);
+    return loadData();
+  };
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user || user.role !== "admin") {
+      navigate("/login");
+      return;
+    }
+    // `loading` starts as true, so the initial load skips fetchData's setLoading(true).
+    const load = async () => {
+      await loadData();
+    };
+    load();
+  }, [navigate]);
 
   const handleUserUpdate = async (id, updateData) => {
     try {

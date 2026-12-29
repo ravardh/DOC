@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
-import { FaTimes } from 'react-icons/fa';
+import { useState } from 'react';
 import axios from '../../../config/api';
 
+// Parent mounts this modal only while open, so state starts fresh on every open.
 const RejectionModal = ({
   showModal,
   selectedApplicant,
@@ -11,13 +11,6 @@ const RejectionModal = ({
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (showModal) {
-      setReason('');
-      setError(null);
-    }
-  }, [showModal]);
 
   if (!showModal || !selectedApplicant) return null;
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 import { FaEnvelope, FaTimes } from "react-icons/fa";
 
@@ -9,13 +9,8 @@ const Contacts = () => {
   const [selectedContact, setSelectedContact] = useState(null);
   const [showModal, setShowModal] = useState(false);
 
-  useEffect(() => {
-    fetchContacts();
-  }, []);
-
   const fetchContacts = async () => {
     try {
-      setLoading(true);
       const response = await axios.get("/api/public/contact");
       setContacts(response.data);
       setError(null);
@@ -26,6 +21,13 @@ const Contacts = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    const load = async () => {
+      await fetchContacts();
+    };
+    load();
+  }, []);
 
   if (loading) {
     return (
@@ -41,7 +43,10 @@ const Contacts = () => {
         <div className="text-red-500 text-center">
           <p className="text-xl font-semibold">{error}</p>
           <button
-            onClick={fetchContacts}
+            onClick={() => {
+              setLoading(true);
+              fetchContacts();
+            }}
             className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
           >
             Retry

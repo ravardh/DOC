@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, Share2 } from "lucide-react";
@@ -53,13 +53,13 @@ const CampaignLayout = ({
         try {
           document.execCommand("copy");
           setCopySuccess("Copied!");
-        } catch (err) {
+        } catch {
           setCopySuccess("Failed to copy");
         }
         document.body.removeChild(textarea);
       }
       setTimeout(() => setCopySuccess(""), 1500);
-    } catch (err) {
+    } catch {
       setCopySuccess("Failed to copy");
       setTimeout(() => setCopySuccess(""), 1500);
     }

@@ -1,4 +1,3 @@
-import React from "react";
 import CampaignLayout from "../../components/campaigns/CampaignLayout";
 import sushiksha from "../../assets/su2.webp";
 

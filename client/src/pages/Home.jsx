@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowRight, Users, School, Heart, Briefcase } from "lucide-react";
 import { motion } from "framer-motion";
 import hero from "../assets/hero.webp";

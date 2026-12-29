@@ -1,4 +1,3 @@
-import React from "react";
 import { motion } from "framer-motion";
 import { Shield, FileText, Building, Calendar, MapPin, Hash } from "lucide-react";
 

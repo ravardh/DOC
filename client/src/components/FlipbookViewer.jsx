@@ -3,7 +3,7 @@ import { Loader2, AlertCircle, ExternalLink } from "lucide-react";
 
 const FlipbookViewer = ({ fileUrl, onClose }) => {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error] = useState(null);
 
   // Extract file ID from Google Drive URL
   const fileId = fileUrl.match(/[-\w]{25,}/);

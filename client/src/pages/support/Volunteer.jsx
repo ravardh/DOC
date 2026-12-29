@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle } from "lucide-react";
 import axios from "../../config/api";
@@ -17,7 +17,9 @@ function Volunteer() {
     setLoading(true);
     if (!formData.agreeToTerms) { toast.error("Please accept the terms and conditions."); setLoading(false); return; }
     try {
-      await axios.post("/api/hr/applicants/volunteer", formData);
+      const { area, referralSource, ...rest } = formData;
+      delete rest.agreeToTerms;
+      await axios.post("/api/hr/applicants/volunteer", { ...rest, interests: area, reference: referralSource });
       toast.success("Application submitted successfully! We'll contact you soon.");
       setFormData({ name: "", email: "", phone: "", gender: "", dob: "", area: "", experience: "", availability: "", referralSource: "", agreeToTerms: false });
     } catch (error) {
@@ -70,7 +72,7 @@ function Volunteer() {
                   <option value="video-editing">Video Editing</option>
                   <option value="administration">Administration</option>
                 </select>
-                <textarea name="experience" value={formData.experience} onChange={handleChange} rows="4" placeholder="Previous Experience in Details" className="mt-1 p-3 w-full rounded-md shadow shadow-slate-500 focus:border-[#80CBC4] focus:ring focus:ring-[#80CBC4] focus:ring-opacity-50"></textarea>
+                <textarea name="experience" value={formData.experience} onChange={handleChange} required rows="4" placeholder="Previous Experience in Details" className="mt-1 p-3 w-full rounded-md shadow shadow-slate-500 focus:border-[#80CBC4] focus:ring focus:ring-[#80CBC4] focus:ring-opacity-50"></textarea>
                 <input type="number" name="availability" value={formData.availability} onChange={handleChange} max={72} min={5} required placeholder="Your Availability in Hours per Week (min 5 hours)" className="mt-1 px-5 w-full h-12 rounded-md shadow shadow-slate-500 focus:border-[#80CBC4] focus:ring focus:ring-[#80CBC4] focus:ring-opacity-50" />
                 <select name="referralSource" value={formData.referralSource} onChange={handleChange} required className="mt-1 px-5 w-full h-12 rounded-md shadow shadow-slate-500 focus:border-[#80CBC4] focus:ring focus:ring-[#80CBC4] focus:ring-opacity-50">
                   <option value="">Where did you hear about us?</option>

@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import QR from "../../assets/DOCQRCODE.png";
 import axios from "../../config/api";
-import { motion } from "framer-motion";
 import { Building2, Receipt, FileCheck, Landmark } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -39,7 +38,7 @@ const DonationPage = () => {
     }
 
     try {
-      const response = await axios.post("/api/public/donations", formData, {
+      await axios.post("/api/public/donations", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
 

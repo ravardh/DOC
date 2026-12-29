@@ -6,23 +6,23 @@ const BreakingNews = () => {
   const [announcements, setAnnouncements] = useState([]);
 
   useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const response = await axios.get('/api/public/Announcement');
+        const data = Array.isArray(response.data) ? response.data : [];
+        const sortedAnnouncements = data.sort((a, b) => a.order - b.order);
+        setAnnouncements(sortedAnnouncements);
+      } catch (error) {
+        console.error('Error fetching announcements:', error);
+        setAnnouncements([]);
+      }
+    };
+
     fetchAnnouncements();
     // Fetch announcements every 5 minutes to keep them updated
     const interval = setInterval(fetchAnnouncements, 300000);
     return () => clearInterval(interval);
   }, []);
-
-  const fetchAnnouncements = async () => {
-    try {
-      const response = await axios.get('/api/public/Announcement');
-      const data = Array.isArray(response.data) ? response.data : [];
-      const sortedAnnouncements = data.sort((a, b) => a.order - b.order);
-      setAnnouncements(sortedAnnouncements);
-    } catch (error) {
-      console.error('Error fetching announcements:', error);
-      setAnnouncements([]);
-    }
-  };
 
   if (!announcements.length) {
     return null;

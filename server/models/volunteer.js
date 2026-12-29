@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const volunteerSchema = new mongoose.Schema({
   name: { type: String, required: true },
@@ -23,4 +23,4 @@ const volunteerSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 
-module.exports = mongoose.model('Volunteer', volunteerSchema); 
+export default mongoose.model('Volunteer', volunteerSchema);

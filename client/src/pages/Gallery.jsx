@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../config/api";
 import { motion } from "framer-motion";
-import { Calendar, Tag } from "lucide-react";
+import { Tag } from "lucide-react";
 import Modal from "../components/common/Modal";
 
 function Gallery() {
@@ -13,17 +13,6 @@ function Gallery() {
   const [modalImage, setModalImage] = useState(null);
 
   const categories = ["Events", "Campaigns", "Celebrations", "Workshops", "Community", "Others"];
-
-  useEffect(() => {
-    // Clear existing gallery data from localStorage
-    localStorage.removeItem("galleryImages");
-    fetchGalleryImages();
-
-    // Cleanup function to remove gallery data when component unmounts
-    return () => {
-      localStorage.removeItem("galleryImages");
-    };
-  }, []);
 
   const fetchGalleryImages = async () => {
     try {
@@ -49,7 +38,7 @@ function Gallery() {
           } else {
             setImages([]);
           }
-        } catch (e) {
+        } catch {
           setImages([]);
           setError("Failed to parse cached images");
         }
@@ -58,6 +47,20 @@ function Gallery() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Clear existing gallery data from localStorage
+    localStorage.removeItem("galleryImages");
+    const load = async () => {
+      await fetchGalleryImages();
+    };
+    load();
+
+    // Cleanup function to remove gallery data when component unmounts
+    return () => {
+      localStorage.removeItem("galleryImages");
+    };
+  }, []);
 
   // Ensure images is always an array before filtering
   const safeImages = Array.isArray(images) ? images : [];

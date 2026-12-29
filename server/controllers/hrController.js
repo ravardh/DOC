@@ -9,23 +9,29 @@ import Certificate from "../models/Certificate.js";
 
 export const submitVolunteerApplication = async (req, res) => {
   try {
-    const { name, email, phone, gender, dob, interests, availability, reference, experience } = req.body;
-    if (!name || !email || !phone || !gender || !dob || !availability || !experience) {
+    const { name, phone, gender, dob, interests, availability, reference, experience } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
+    if (!name || !email || !phone || !gender || !dob || !interests || !availability || !experience) {
       return res.status(400).json({ message: "All required fields must be filled." });
     }
     const existingApplicant = await Applicant.findOne({ $or: [{ email }, { phone }] });
-    if (existingApplicant) return res.status(400).json({ message: "Applicant with this email or phone already exists." });
+    if (existingApplicant) return res.status(409).json({ message: "Applicant with this email or phone already exists." });
     const applicant = await Applicant.create({ type: "volunteer", name, email, phone, gender, dob, interests, availability, reference, experience });
-    await sendNotificationEmail('volunteer', { name, email, phone, gender, dob, interests, availability, reference, experience });
+    // Don't block the response on SMTP; slow/blocked SMTP made requests time out
+    sendNotificationEmail('volunteer', { name, email, phone, gender, dob, interests, availability, reference, experience });
     return res.status(201).json({ message: "Application submitted successfully!", applicant });
   } catch (error) {
-    return res.status(500).json({ message: "Internal Server Error", error: error.message });
+    if (error.code === 11000) return res.status(409).json({ message: "Applicant with this email or phone already exists." });
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
+    console.error("Volunteer application error:", error);
+    return res.status(500).json({ message: "Internal Server Error. Please try again later." });
   }
 };
 
 export const submitInternApplication = async (req, res) => {
   try {
-    const { name, email, phone, gender, dob, interests, availability, reference, course, college, duration } = req.body;
+    const { name, phone, gender, dob, interests, availability, reference, course, college, duration } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
     if (!name || !email || !phone || !gender || !dob || !interests || !availability || !course || !college || !duration) {
       return res.status(400).json({ message: "All required fields must be provided." });
     }
@@ -33,10 +39,13 @@ export const submitInternApplication = async (req, res) => {
     if (!validGenders.includes(gender.toLowerCase())) return res.status(400).json({ message: "Invalid gender value." });
     const existingApplicant = await Applicant.findOne({ $or: [{ email }, { phone }] });
     if (existingApplicant) return res.status(409).json({ message: "Applicant with this email or phone already exists." });
-    const applicant = await Applicant.create({ type: "intern", name, email: email.toLowerCase(), phone, gender, dob, interests, availability, reference, course, college, duration });
-    await sendNotificationEmail('intern', { name, email, phone, gender, dob, interests, availability, reference, course, college, duration });
+    const applicant = await Applicant.create({ type: "intern", name, email, phone, gender, dob, interests, availability, reference, course, college, duration });
+    sendNotificationEmail('intern', { name, email, phone, gender, dob, interests, availability, reference, course, college, duration });
     return res.status(201).json({ message: "Intern application submitted successfully.", applicant });
   } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ message: "Applicant with this email or phone already exists." });
+    if (error.name === "ValidationError") return res.status(400).json({ message: error.message });
+    console.error("Intern application error:", error);
     return res.status(500).json({ message: "Internal Server Error. Please try again later." });
   }
 };
@@ -53,7 +62,7 @@ export const getApplicants = async (req, res) => {
 export const updateApplicant = async (req, res) => {
   try {
     const { id } = req.params;
-    const updatedApplicant = await Applicant.findByIdAndUpdate(id, req.body, { new: true });
+    const updatedApplicant = await Applicant.findByIdAndUpdate(id, req.body, { new: true, runValidators: true });
     if (!updatedApplicant) return res.status(404).json({ message: "Applicant not found" });
     res.json(updatedApplicant);
   } catch (error) {
@@ -90,7 +99,8 @@ export const addStudent = async (req, res) => {
 
 export const updateStudent = async (req, res) => {
   try {
-    const student = await Student.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+    const student = await Student.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true });
+    if (!student) return res.status(404).json({ message: "Student not found" });
     res.json(student);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -101,7 +111,8 @@ export const sendBirthdayWish = async (req, res) => {
   try {
     const { email, name } = req.body;
     if (!email || !name) return res.status(400).json({ message: "Email and name are required" });
-    await sendNotificationEmail('birthday-wish', { name, email });
+    const result = await sendNotificationEmail('birthday-wish', { name, email }, { to: email });
+    if (!result.success) return res.status(502).json({ message: "Failed to send birthday wish email" });
     return res.status(200).json({ message: "Birthday wish sent successfully" });
   } catch (error) {
     return res.status(500).json({ message: "Internal Server Error", error: error.message });
@@ -112,7 +123,8 @@ export const submitExitRequest = async (req, res) => {
   try {
     const { reason, lastWorkingDay, comments, volunteer } = req.body;
     if (!reason || !lastWorkingDay) return res.status(400).json({ message: "Reason and Last Working Day are required." });
-    const volunteerId = req.user?._id || volunteer;
+    const isStaff = ["hr", "admin"].includes(req.user.role);
+    const volunteerId = isStaff && volunteer ? volunteer : req.user._id;
     if (!volunteerId) return res.status(400).json({ message: "Volunteer ID is required." });
     const exitRequest = await ExitRequest.create({ volunteer: volunteerId, reason, lastWorkingDay, comments });
     return res.status(201).json({ message: "Exit request submitted successfully!", exitRequest });
@@ -165,7 +177,7 @@ export const getCertificates = async (req, res) => {
 
 export const updateCertificate = async (req, res) => {
   try {
-    const certificate = await Certificate.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
+    const certificate = await Certificate.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true });
     if (!certificate) return res.status(404).json({ message: "Certificate not found." });
     return res.json({ message: "Certificate updated successfully!", certificate });
   } catch (error) {
@@ -189,8 +201,10 @@ export const addLeave = async (req, res) => {
     if (!leaveType || !startDate || !endDate || !reason) return res.status(400).json({ message: "All required fields must be filled." });
     const start = new Date(startDate);
     const end = new Date(endDate);
+    if (isNaN(start) || isNaN(end) || end < start) return res.status(400).json({ message: "Invalid leave dates." });
     const totalDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-    const volunteerId = req.user?._id || volunteer;
+    const isStaff = ["hr", "admin"].includes(req.user.role);
+    const volunteerId = isStaff && volunteer ? volunteer : req.user._id;
     const leave = await Leave.create({ volunteer: volunteerId, leaveType, startDate, endDate, totalDays, reason });
     return res.status(201).json({ message: "Leave request submitted successfully!", leave });
   } catch (error) {

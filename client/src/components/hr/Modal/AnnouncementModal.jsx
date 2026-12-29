@@ -1,31 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import axios from '../../../config/api';
 
+// Parent mounts this modal only while open (keyed by announcement), so state initializes from props.
 const AnnouncementModal = ({
   showModal,
   selectedAnnouncement,
   onClose,
   onSuccess
 }) => {
-  const [formData, setFormData] = useState({ Title: '', Announcement: '', order: 1 });
+  const [formData, setFormData] = useState(() =>
+    selectedAnnouncement
+      ? {
+          Title: selectedAnnouncement.Title || '',
+          Announcement: selectedAnnouncement.Announcement || '',
+          order: typeof selectedAnnouncement.order === 'number' ? selectedAnnouncement.order : 1
+        }
+      : { Title: '', Announcement: '', order: 1 }
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (showModal) {
-      if (selectedAnnouncement) {
-        setFormData({
-          Title: selectedAnnouncement.Title || '',
-            Announcement: selectedAnnouncement.Announcement || '',
-          order: typeof selectedAnnouncement.order === 'number' ? selectedAnnouncement.order : 1
-        });
-      } else {
-        setFormData({ Title: '', Announcement: '', order: 1 });
-      }
-      setError(null);
-    }
-  }, [showModal, selectedAnnouncement]);
 
   if (!showModal) return null;
 

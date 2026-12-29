@@ -1,13 +1,9 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 import { useNavigate } from "react-router-dom";
 import {
   FaSignOutAlt,
-  FaUserGraduate,
-  FaTimes,
-  FaEdit as FaEditIcon,
-  FaPlus,
-  FaEye
+  FaTimes
 } from "react-icons/fa";
 import StudentsSection from "../../components/hr/StudentsSection";
 
@@ -39,18 +35,8 @@ const MemberDashboard = () => {
 
   const navigate = useNavigate();
 
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    if (!user || user.role !== "team") {
-      navigate("/login");
-      return;
-    }
-    fetchStudents();
-  }, [navigate]);
-
-  const fetchStudents = async () => {
+  const loadStudents = async () => {
     try {
-      setLoading(true);
       const response = await axios.get("/api/team/students");
       setStudents(response.data);
     } catch (error) {
@@ -60,6 +46,24 @@ const MemberDashboard = () => {
       setLoading(false);
     }
   };
+
+  const fetchStudents = () => {
+    setLoading(true);
+    return loadStudents();
+  };
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user || user.role !== "team") {
+      navigate("/login");
+      return;
+    }
+    // `loading` starts as true, so the initial load skips fetchStudents' setLoading(true).
+    const load = async () => {
+      await loadStudents();
+    };
+    load();
+  }, [navigate]);
 
   const handleLogout = async () => {
     try {

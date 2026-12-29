@@ -1,5 +1,4 @@
-import React from 'react';
-import { FaUserEdit, FaCheck, FaEye, FaEdit } from 'react-icons/fa';
+import { FaEye, FaEdit } from 'react-icons/fa';
 
 const VolunteersSection = ({ volunteers, onStatusChange, onEdit, onViewDetails }) => {
   const getStatusColor = (status) => {

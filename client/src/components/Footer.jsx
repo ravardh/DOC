@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   IoLogoInstagram as Insta,
   IoLogoYoutube as Youtube,
@@ -34,7 +34,7 @@ function Footer() {
       "Hello Drops of Change!\nI'm interested in learning more about your wonderful initiatives and how I can contribute to making a positive impact in children's lives. Could you please share more information about your programs?\nThank you for the amazing work you do!",
     );
     const whatsappUrl = `https://wa.me/${phoneNumber}?text=${message}`;
-    window.open(whatsappUrl, "_blank");
+    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
   return (

@@ -24,7 +24,11 @@ const certificateSchema = new mongoose.Schema({
   },
   documentUrl: {
     type: String,
-    default: null
+    default: null,
+    validate: {
+      validator: (v) => !v || /^https?:\/\//i.test(v),
+      message: 'URL must start with http:// or https://'
+    }
   },
   description: {
     type: String,

@@ -1,25 +1,16 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import axios from "../../config/api";
-import { FaUserPlus, FaUserEdit, FaTimes } from "react-icons/fa";
+import { FaUserPlus, FaTimes } from "react-icons/fa";
 
 const UserForm = ({ user, onSuccess, onCancel }) => {
-  const [formData, setFormData] = useState({
-    email: "",
+  // Parent mounts this form fresh each time it opens, so initializing from `user` is enough.
+  const [formData, setFormData] = useState(() => ({
+    email: user?.email || "",
     password: "",
-    role: "team",
-  });
+    role: user?.role || "team",
+  }));
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      setFormData({
-        email: user.email || "",
-        password: "",
-        role: user.role || "team",
-      });
-    }
-  }, [user]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

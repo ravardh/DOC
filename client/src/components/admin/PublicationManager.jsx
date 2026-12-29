@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 import { toast } from "react-hot-toast";
 import { motion } from "framer-motion";
-import { FaFileAlt, FaTrash, FaCalendarAlt } from "react-icons/fa";
+import { FaTrash } from "react-icons/fa";
 
 const PublicationManager = () => {
   const [publications, setPublications] = useState([]);
@@ -18,13 +18,8 @@ const PublicationManager = () => {
   const [coverImage, setCoverImage] = useState(null);
   const [coverPreview, setCoverPreview] = useState("");
 
-  useEffect(() => {
-    fetchPublications();
-  }, []);
-
-  const fetchPublications = async () => {
+  const loadPublications = async () => {
     try {
-      setLoading(true);
       const response = await axios.get("/api/admin/publications");
       setPublications(response.data);
     } catch (error) {
@@ -37,6 +32,18 @@ const PublicationManager = () => {
       setLoading(false);
     }
   };
+
+  const fetchPublications = () => {
+    setLoading(true);
+    return loadPublications();
+  };
+
+  useEffect(() => {
+    const load = async () => {
+      await loadPublications();
+    };
+    load();
+  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;

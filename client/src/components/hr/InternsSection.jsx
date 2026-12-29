@@ -1,4 +1,3 @@
-import React from 'react';
 import { FaEye, FaEdit } from 'react-icons/fa';
 
 const InternsSection = ({ interns, onStatusChange, onEdit, onViewDetails }) => {

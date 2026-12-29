@@ -78,41 +78,34 @@ const seedAnnouncements = async () => {
 };
 
 
-// Seed Users
+// Seed Users (credentials come from env so they are never committed)
 const seedUsers = async () => {
   try {
-    const users = [
-      {
-        email: "admin@dropsofchange.in",
-        password: await bcrypt.hash("Admin.Raj@2025", 10),
-        role: "admin",
-      },
-      {
-        email: "hr@dropsofchange.in",
-        password: await bcrypt.hash("Hr.Yogita@2025", 10),
-        role: "hr",
-      },
-      {
-        email: "teacher@dropsofchange.in",
-        password: await bcrypt.hash("Teacher@2025", 10),
-        role: "team",
-      },
-      // {
-      //   email: "teamMember1@ngo.com",
-      //   password: await bcrypt.hash("team123", 10),
-      //   role: "team",
-      // },
-      // {
-      //   email: "teamMember2@ngo.com",
-      //   password: await bcrypt.hash("team123", 10),
-      //   role: "team",
-      // },
-    ];
+    const accounts = [
+      { email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD, role: "admin" },
+      { email: process.env.SEED_HR_EMAIL, password: process.env.SEED_HR_PASSWORD, role: "hr" },
+      { email: process.env.SEED_TEAM_EMAIL, password: process.env.SEED_TEAM_PASSWORD, role: "team" },
+    ].filter((a) => a.email && a.password);
 
+    if (accounts.length === 0) {
+      throw new Error("Set SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD (and optionally SEED_HR_*, SEED_TEAM_*) in .env");
+    }
+
+    const users = await Promise.all(
+      accounts.map(async ({ email, password, role }) => ({
+        email: email.toLowerCase(),
+        password: await bcrypt.hash(password, 10),
+        role,
+      }))
+    );
+
+    // Only wipe existing users once we know replacements are valid
+    await clearData();
     await User.insertMany(users);
     console.log("Seeded users");
   } catch (error) {
     console.error("Error seeding users:", error);
+    throw error;
   }
 };
 
@@ -429,7 +422,6 @@ const seedDonations = async () => {
 const seedDatabase = async () => {
   try {
     await connectDB();
-    await clearData();
     await seedUsers();
     // await seedApplicants();
     // await seedContacts();

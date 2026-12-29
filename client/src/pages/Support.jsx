@@ -1,4 +1,3 @@
-import React from "react";
 import { motion } from "framer-motion";
 import { Heart, Users, BookOpen } from "lucide-react";
 import { useNavigate , Link} from "react-router-dom";

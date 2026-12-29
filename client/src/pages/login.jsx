@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import axios from '../config/api';
 import { useNavigate } from 'react-router-dom';
 import logo from "../assets/logo.png";

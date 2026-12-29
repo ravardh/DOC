@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { FaEnvelope, FaFilter } from "react-icons/fa";
 import axios from "../../config/api";
 
@@ -20,7 +20,6 @@ const BirthdayListSection = ({ applicants }) => {
 
   const currentMonth = new Date().getMonth();
   const [selectedMonth, setSelectedMonth] = useState(monthsList[currentMonth]);
-  const [sending, setSending] = useState(false);
   const [sentTo, setSentTo] = useState([]);
   const [error, setError] = useState(null);
 
@@ -93,7 +92,6 @@ const BirthdayListSection = ({ applicants }) => {
   // Send birthday wish email
   const sendBirthdayWish = async (applicant) => {
     try {
-      setSending(true);
       setError(null);
 
       // Call API to send birthday wish email
@@ -104,11 +102,9 @@ const BirthdayListSection = ({ applicants }) => {
 
       // Update sent status
       setSentTo([...sentTo, applicant._id]);
-      setSending(false);
     } catch (error) {
       console.error("Error sending birthday wish:", error);
       setError("Failed to send birthday wish. Please try again.");
-      setSending(false);
     }
   };
 
@@ -194,7 +190,7 @@ const BirthdayListSection = ({ applicants }) => {
                         <td className="px-6 py-4 whitespace-nowrap">
                           <button
                             onClick={() => sendBirthdayWish(applicant)}
-                            // disabled={sending || sentTo.includes(applicant._id)}
+                            // disabled={sentTo.includes(applicant._id)}
                             disabled
                             className={`inline-flex items-center px-3 py-1.5 rounded-md text-sm font-medium ${
                               sentTo.includes(applicant._id)

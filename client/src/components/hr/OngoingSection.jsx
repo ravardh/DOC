@@ -1,5 +1,4 @@
-import React from "react";
-import { FaEye, FaEdit, FaCommentAlt } from "react-icons/fa";
+import { FaEye, FaEdit } from "react-icons/fa";
 
 const OngoingSection = ({
   applicants,

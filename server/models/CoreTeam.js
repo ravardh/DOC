@@ -1,5 +1,11 @@
 import mongoose from "mongoose";
 
+// Blocks javascript:/data: URLs that would execute when rendered as links
+const httpUrl = {
+  validator: (v) => !v || /^https?:\/\//i.test(v),
+  message: "URL must start with http:// or https://",
+};
+
 const coreTeamSchema = new mongoose.Schema(
   {
     profilePhotoPath: {
@@ -15,9 +21,11 @@ const coreTeamSchema = new mongoose.Schema(
     },
     linkedin: {
       type: String,
+      validate: httpUrl,
     },
     instagram: {
       type: String,
+      validate: httpUrl,
     },
     active: {
       type: Boolean,

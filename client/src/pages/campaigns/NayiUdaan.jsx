@@ -1,4 +1,3 @@
-import React from "react";
 import CampaignLayout from "../../components/campaigns/CampaignLayout";
 import nayiUdaan from "../../assets/NayiUdan.png";
 

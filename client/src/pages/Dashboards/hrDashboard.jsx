@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import axios from "../../config/api";
 import { useNavigate } from "react-router-dom";
 import {
-  FaSignOutAlt, FaUserFriends, FaUserGraduate, FaUserTie,
+  FaSignOutAlt, FaUserFriends, FaUserGraduate,
   FaEnvelope, FaBullhorn, FaTrash, FaEdit as FaEditIcon,
   FaCalendarAlt, FaListAlt, FaDoorOpen, FaCertificate, FaUmbrellaBeach,
 } from "react-icons/fa";
@@ -58,15 +58,8 @@ const HRDashboard = () => {
     { value: "administration", label: "Administration" },
   ];
 
-  useEffect(() => {
-    const user = JSON.parse(localStorage.getItem("user"));
-    if (!user || user.role !== "hr") { navigate("/login"); return; }
-    fetchData();
-  }, [navigate]);
-
-  const fetchData = async () => {
+  const loadData = async () => {
     try {
-      setLoading(true);
       const [applicantsRes, contactsRes, announcementsRes, exitRequestsRes, certificatesRes, leavesRes] =
         await Promise.all([
           axios.get("/api/hr/applicants"),
@@ -83,12 +76,27 @@ const HRDashboard = () => {
       setCertificates(certificatesRes.data);
       setLeaves(leavesRes.data);
       setError(null);
-    } catch (error) {
+    } catch {
       setError("Error fetching data. Please try again later.");
     } finally {
       setLoading(false);
     }
   };
+
+  const fetchData = () => {
+    setLoading(true);
+    return loadData();
+  };
+
+  useEffect(() => {
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (!user || user.role !== "hr") { navigate("/login"); return; }
+    // `loading` starts as true, so the initial load skips fetchData's setLoading(true).
+    const load = async () => {
+      await loadData();
+    };
+    load();
+  }, [navigate]);
 
   const handleApplicantStatusChange = async (id, newStatus, currentStatus) => {
     try {
@@ -101,11 +109,11 @@ const HRDashboard = () => {
       else if (newStatus === "inactive") { updateData.dol = currentDate; }
       await axios.put(`/api/hr/applicants/${id}`, updateData);
       fetchData();
-    } catch (error) { setError("Error updating applicant status"); }
+    } catch { setError("Error updating applicant status"); }
   };
 
   const handleLogout = async () => {
-    try { await axios.post("/api/auth/logout"); } catch (error) { }
+    try { await axios.post("/api/auth/logout"); } catch { /* logout should proceed even if the API call fails */ }
     localStorage.removeItem("user"); localStorage.removeItem("token"); navigate("/login");
   };
 
@@ -125,7 +133,7 @@ const HRDashboard = () => {
 
   const handleDeleteAnnouncement = async (id) => {
     try { await axios.delete(`/api/public/Announcement/${id}`); fetchData(); }
-    catch (error) { setError("Error deleting announcement"); }
+    catch { setError("Error deleting announcement"); }
   };
   const handleEditAnnouncement = (a) => { setSelectedAnnouncement(a); setShowAnnouncementModal(true); };
   const handleExitRequestUpdate = async (id, status) => {
@@ -409,11 +417,12 @@ const HRDashboard = () => {
       )}
 
       <DetailsModal showModal={showDetailsModal} selectedItem={selectedItem} onClose={handleCloseModals} formatDate={formatDate} getFieldLabel={getFieldLabel} shouldShowField={shouldShowField} interestOptions={interestOptions} />
-      <EditModal showModal={showEditModal} selectedItem={selectedItem} onClose={handleCloseModals} onSuccess={fetchData} getFieldLabel={getFieldLabel} shouldShowField={shouldShowField} interestOptions={interestOptions} />
-      <OnboardingModal showModal={showOnboardingModal} selectedApplicant={selectedApplicant} onClose={() => setShowOnboardingModal(false)} onSuccess={fetchData} />
-      <AnnouncementModal showModal={showAnnouncementModal} selectedAnnouncement={selectedAnnouncement} onClose={() => { setShowAnnouncementModal(false); setSelectedAnnouncement(null); }} onSuccess={fetchData} />
-      <RejectionModal showModal={showRejectionModal} selectedApplicant={selectedApplicant} onClose={() => setShowRejectionModal(false)} onSuccess={fetchData} />
-      <RemarkModal showModal={showRemarkModal} selectedApplicant={selectedApplicant} onClose={() => setShowRemarkModal(false)} onSuccess={fetchData} />
+      {/* Form modals mount only while open so their state initializes fresh from the selected record. */}
+      {showEditModal && <EditModal key={selectedItem?._id} showModal={showEditModal} selectedItem={selectedItem} onClose={handleCloseModals} onSuccess={fetchData} getFieldLabel={getFieldLabel} shouldShowField={shouldShowField} interestOptions={interestOptions} />}
+      {showOnboardingModal && <OnboardingModal key={selectedApplicant?._id} showModal={showOnboardingModal} selectedApplicant={selectedApplicant} onClose={() => setShowOnboardingModal(false)} onSuccess={fetchData} />}
+      {showAnnouncementModal && <AnnouncementModal key={selectedAnnouncement?._id ?? "new"} showModal={showAnnouncementModal} selectedAnnouncement={selectedAnnouncement} onClose={() => { setShowAnnouncementModal(false); setSelectedAnnouncement(null); }} onSuccess={fetchData} />}
+      {showRejectionModal && <RejectionModal key={selectedApplicant?._id} showModal={showRejectionModal} selectedApplicant={selectedApplicant} onClose={() => setShowRejectionModal(false)} onSuccess={fetchData} />}
+      {showRemarkModal && <RemarkModal key={selectedApplicant?._id} showModal={showRemarkModal} selectedApplicant={selectedApplicant} onClose={() => setShowRemarkModal(false)} onSuccess={fetchData} />}
     </div>
   );
 };

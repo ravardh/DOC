@@ -1,18 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { FaTimes } from 'react-icons/fa';
 import axios from '../../../config/api';
 
+// Parent mounts this modal only while open, so state starts fresh on every open.
 const RemarkModal = ({ showModal, selectedApplicant, onClose, onSuccess }) => {
   const [text, setText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  useEffect(() => {
-    if (showModal) {
-      setText('');
-      setError(null);
-    }
-  }, [showModal]);
 
   if (!showModal || !selectedApplicant) return null;
 
